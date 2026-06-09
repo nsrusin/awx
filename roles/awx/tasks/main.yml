@@ -1,0 +1,15 @@
+---
+- name: AWX | Include prerequisite tasks
+  ansible.builtin.import_tasks: prerequisites.yml
+
+- name: AWX | Include k3s installation tasks
+  ansible.builtin.import_tasks: k3s.yml
+
+- name: AWX | Include AWX Operator tasks
+  ansible.builtin.import_tasks: operator.yml
+
+- name: AWX | Include AWX instance tasks
+  ansible.builtin.import_tasks: instance.yml
+
+- name: AWX | Show deployment summary
+  ansible.builtin.import_tasks: summary.yml

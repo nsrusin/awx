@@ -1,0 +1,23 @@
+---
+- name: AWX | Render AWX instance manifest
+  ansible.builtin.template:
+    src: awx-instance.yml.j2
+    dest: "{{ awx_kustomize_dir }}/awx-instance.yml"
+    mode: "0644"
+
+- name: AWX | Deploy AWX instance
+  ansible.builtin.command: kubectl apply -f {{ awx_kustomize_dir }}/awx-instance.yml
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: awx_instance_apply
+  changed_when: "'created' in awx_instance_apply.stdout or 'configured' in awx_instance_apply.stdout"
+
+- name: AWX | Wait for AWX pods
+  ansible.builtin.command: >-
+    kubectl -n {{ awx_namespace }} wait
+    --for=condition=Ready pod
+    -l app.kubernetes.io/managed-by=awx-operator,app.kubernetes.io/part-of={{ awx_instance_name }}
+    --timeout=900s
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false

@@ -1,0 +1,28 @@
+---
+- name: AWX | Create kustomize directory
+  ansible.builtin.file:
+    path: "{{ awx_kustomize_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: AWX | Render AWX Operator kustomization
+  ansible.builtin.template:
+    src: kustomization-operator.yml.j2
+    dest: "{{ awx_kustomize_dir }}/kustomization.yaml"
+    mode: "0644"
+  register: awx_operator_kustomization
+
+- name: AWX | Deploy AWX Operator
+  ansible.builtin.command: kubectl apply -k {{ awx_kustomize_dir }}
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: awx_operator_apply
+  changed_when: "'created' in awx_operator_apply.stdout or 'configured' in awx_operator_apply.stdout"
+
+- name: AWX | Wait for AWX Operator deployment
+  ansible.builtin.command: >-
+    kubectl -n {{ awx_namespace }} rollout status deployment/awx-operator-controller-manager
+    --timeout=600s
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false

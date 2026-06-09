@@ -1,0 +1,6 @@
+---
+- name: Deploy AWX
+  hosts: awx
+  become: true
+  roles:
+    - role: awx

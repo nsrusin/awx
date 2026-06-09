@@ -1,0 +1,21 @@
+---
+# AWX Operator release: https://github.com/ansible/awx-operator/releases
+awx_operator_version: "2.19.1"
+
+awx_namespace: awx
+awx_instance_name: awx
+awx_hostname: 78.111.89.206
+
+# nodeport | loadbalancer | ingress
+awx_exposure: nodeport
+awx_nodeport_port: 30080
+
+awx_admin_user: admin
+awx_admin_email: admin@example.com
+
+# k3s
+k3s_version: v1.36.1+k3s1
+k3s_disable_traefik: false
+
+# Paths on the target host
+awx_kustomize_dir: /opt/awx/kustomize

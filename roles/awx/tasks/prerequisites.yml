@@ -1,0 +1,21 @@
+---
+- name: AWX | Install prerequisite packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - jq
+      - git
+    state: present
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: AWX | Install prerequisite packages (RedHat)
+  ansible.builtin.dnf:
+    name:
+      - curl
+      - ca-certificates
+      - jq
+      - git
+    state: present
+  when: ansible_os_family == "RedHat"

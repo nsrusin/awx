@@ -1,0 +1,58 @@
+---
+- name: AWX | Get admin password from secret
+  ansible.builtin.command: >-
+    kubectl -n {{ awx_namespace }} get secret {{ awx_instance_name }}-admin-password
+    -o jsonpath='{.data.password}'
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: awx_admin_password_b64
+  changed_when: false
+  retries: 20
+  delay: 15
+  until: awx_admin_password_b64.stdout | length > 0
+
+- name: AWX | Decode admin password
+  ansible.builtin.set_fact:
+    awx_admin_password: "{{ awx_admin_password_b64.stdout | b64decode }}"
+
+- name: AWX | Get NodePort service port
+  ansible.builtin.command: >-
+    kubectl -n {{ awx_namespace }} get svc {{ awx_instance_name }}-service
+    -o jsonpath='{.spec.ports[0].nodePort}'
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: awx_nodeport
+  changed_when: false
+  when: awx_exposure == 'nodeport'
+
+- name: AWX | Get LoadBalancer address
+  ansible.builtin.command: >-
+    kubectl -n {{ awx_namespace }} get svc {{ awx_instance_name }}-service
+    -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  register: awx_loadbalancer_ip
+  changed_when: false
+  when: awx_exposure == 'loadbalancer'
+
+- name: AWX | Build access URL
+  ansible.builtin.set_fact:
+    awx_access_url: >-
+      {%- if awx_exposure == 'ingress' -%}
+      http://{{ awx_hostname }}
+      {%- elif awx_exposure == 'loadbalancer' and awx_loadbalancer_ip.stdout | length > 0 -%}
+      http://{{ awx_loadbalancer_ip.stdout }}
+      {%- elif awx_exposure == 'nodeport' -%}
+      http://{{ awx_hostname }}:{{ awx_nodeport.stdout | default(awx_nodeport_port, true) }}
+      {%- else -%}
+      http://{{ awx_hostname }}:{{ awx_nodeport_port }}
+      {%- endif -%}
+
+- name: AWX | Deployment summary
+  ansible.builtin.debug:
+    msg:
+      - "AWX URL: {{ awx_access_url }}"
+      - "Admin user: {{ awx_admin_user }}"
+      - "Admin password: {{ awx_admin_password }}"
+      - "Namespace: {{ awx_namespace }}"
+      - "Operator version: {{ awx_operator_version }}"

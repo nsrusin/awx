@@ -1,0 +1,2 @@
+---
+awx_instance_service_type: "{{ 'ClusterIP' if awx_exposure == 'ingress' else awx_exposure }}"

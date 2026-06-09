@@ -1,0 +1,5 @@
+.vp
+.ansible
+*.log
+*.tmp
+__pycache__/
